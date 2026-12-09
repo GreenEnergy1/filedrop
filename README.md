@@ -75,7 +75,7 @@ filedrop/
 
 ### Desktop discovery client
 
-- Node.js 20 or newer (the Electron dependency may impose a newer runtime requirement during development)
+- Node.js 22.12 or newer (required by the current Electron toolchain)
 - npm
 - Windows, macOS or Linux desktop environment
 
