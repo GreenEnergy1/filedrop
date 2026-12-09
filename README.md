@@ -169,4 +169,4 @@ No root-level license file was found during this documentation pass. Until a lic
 
 ---
 
-<p align="center"><sub>FILEDROP / FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
+<p align="center"><sub>FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
