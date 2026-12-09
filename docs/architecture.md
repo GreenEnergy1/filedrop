@@ -16,7 +16,7 @@ The project has two applications that meet at a small discovery protocol:
                          |
         +----------------+----------------+
         |                                 |
-  FileZ server                       Electron client
+  FileDrop server                       Electron client
   Python / Flask                     Electron / Node
   Waitress HTTP                      Bonjour discovery
         |                                 |
