@@ -1,6 +1,6 @@
 # Filedrop Discovery Client
 
-The desktop client is a LAN discovery launcher for the FileZ/Filedrop server. It finds compatible servers advertising the `_filedrop._tcp.local.` DNS-SD service, shows their friendly names and addresses, checks a selected server's health endpoint, and opens it in the system browser.
+The desktop client is a LAN discovery launcher for the FileDrop/Filedrop server. It finds compatible servers advertising the `_filedrop._tcp.local.` DNS-SD service, shows their friendly names and addresses, checks a selected server's health endpoint, and opens it in the system browser.
 
 It does **not** embed the downloads interface or transfer files itself; the browser handles the server UI and downloads.
 
