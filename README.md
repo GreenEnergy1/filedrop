@@ -26,7 +26,7 @@ The repository currently contains two cooperating pieces:
 - Excludes hidden files and directories (names beginning with a dot).
 - Rejects paths outside the configured share directory.
 - Runs with Waitress rather than Flask's development server.
-- Can be installed as a Windows service using NSSM.
+- Can run as a background service on Windows (NSSM), Linux (systemd), and macOS (LaunchAgent).
 
 ### LAN discovery
 
@@ -118,18 +118,17 @@ Choose **Scan** to find servers on the current LAN. Select one and choose **Conn
 
 See [client/README.md](client/README.md) for packaging commands.
 
-## Install the server as a Windows service
+## Run as a background service
 
-The repository includes NSSM-based service scripts:
+The server can run under each platform's native service manager:
 
-1. Install NSSM and make `nssm.exe` available on `PATH` (or place it in the project directory).
-2. Open an Administrator terminal in the repository.
-3. Run `install_service.bat`.
-4. Follow the prompt to select the folder to serve.
+- **Windows:** Run `install_service.bat` as Administrator. NSSM must be on `PATH` or beside the script.
+- **Linux:** Run `chmod +x install_service.sh && ./install_service.sh`. This installs a systemd user service.
+- **macOS:** Run `chmod +x install_service.sh && ./install_service.sh`. This installs a per-user LaunchAgent that starts when you log in.
 
-The installer creates the Python environment, registers the `Filedrop` service, configures automatic startup and restart-on-crash, writes logs under `logs/filedrop.log`, and adds inbound firewall rules for the configured TCP port and mDNS UDP 5353.
+The Linux service starts with your user session. To keep it running after logout and start it at boot, enable lingering with `sudo loginctl enable-linger "$USER"`. The Linux and macOS installer creates a virtual environment, installs dependencies, and performs first-run folder setup before registering the service.
 
-To remove the service, run `uninstall_service.bat` as Administrator. The script removes the service and its TCP firewall rule; review firewall configuration separately if you changed it manually.
+Remove the service with `uninstall_service.bat` on Windows or `./uninstall_service.sh` on Linux/macOS. These scripts do not delete your shared files or settings.
 
 ## Configuration
 
@@ -161,7 +160,7 @@ A persistent server ID is generated and stored in `settings.json`. It is include
 - The current server is a simple folder publisher, not a user-managed cloud drive.
 - Checksums are calculated on demand and held in an in-memory cache for the current process.
 - The server ID persists in local `settings.json`; deleting that file causes a new ID to be generated.
-- The repository's current service installer is Windows-specific. The server itself can be run manually on Linux and macOS.
+- Native service installation is available on Windows, Linux, and macOS. Linux uses systemd; macOS uses a per-user LaunchAgent.
 
 ## License
 
