@@ -1,29 +1,35 @@
 # Architecture
 
-This document describes the server implementation in this repository and its boundary with the separately maintained desktop client. It is an architectural map, not a guarantee that every network or platform configuration behaves identically.
+This document describes the regular FileDrop server and its integration boundary with the separately maintained desktop client.
 
 ## System overview
 
-The FileDrop ecosystem has separate server and client repositories. This repository implements the Python HTTP server, which publishes a selected directory and advertises itself through mDNS. The shared Electron client lives in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client) and discovers servers before opening them in the system browser.
+The FileDrop ecosystem has three repositories:
+
+- `GreenEnergy1/filedrop`: this regular HTTP server.
+- `GreenEnergy1/filedrop-bittorrent-server`: the BitTorrent-enabled server.
+- `GreenEnergy1/Filedrop-client`: the shared desktop discovery client, to be populated separately.
+
+This repository contains server code only. The desktop client is not nested or vendored here.
 
 ```text
-                    Local network
-                         |
-             mDNS / DNS-SD advertisement
-                         |
-        +----------------+----------------+
-        |                                 |
-  FileDrop server                       Electron client
-  Python / Flask                     Electron / Node
-  Waitress HTTP                      Bonjour discovery
-        |                                 |
-  configured folder                  discovered server list
-        |                                 |
-  index / download / checksum       GET /healthz
-        |                                 |
-        +---------- HTTP server ----------+
-                                          |
-                                system browser opens /
+                         Local network
+                              |
+                    mDNS / DNS-SD advertisement
+                              |
+               +--------------+--------------+
+               |                             |
+        FileDrop HTTP server          Shared desktop client
+          Python / Flask                Electron / Node
+            Waitress                  Bonjour discovery
+               |                             |
+        configured folder             discovered server list
+               |                             |
+       index / download / checksum      GET /healthz
+               |                             |
+               +-------- HTTP connection ---+
+                                             |
+                                    system browser opens /
 ```
 
 ## Server
@@ -55,48 +61,35 @@ SHA-256 is computed in 1 MiB chunks when requested. Results are cached in proces
 
 ### HTTP serving and discovery lifecycle
 
-When `app.py` runs as the main program, it:
-
-1. Configures application logging.
-2. Starts a `ServiceAdvertisement`.
-3. Serves Flask through Waitress using the configured host and port (eight threads).
-4. Withdraws the mDNS service and closes the Zeroconf instance when the serving loop exits.
+When `app.py` runs as the main program, it configures logging, starts a `ServiceAdvertisement`, serves Flask through Waitress, and withdraws the mDNS service when the serving loop exits.
 
 The mDNS service type is `_filedrop._tcp.local.`. The advertisement includes IPv4 addresses, port, friendly name, persistent server ID and root path. If a LAN address cannot be determined, discovery is unavailable but the HTTP server can still run.
 
-## Discovery client
+## Shared desktop client boundary
 
-### Main process
+The shared Electron client is maintained separately in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client). It is not part of this repository.
 
-`client/src/main.js` owns the Electron window and discovery lifecycle.
+The existing client implementation to carry into that repository:
 
-- Bonjour browses for `_filedrop._tcp` services.
-- Service records are normalized to a server ID, friendly name, address and port.
-- The current list is held in a Map keyed by the advertised ID.
-- A selected server is checked with an HTTP GET to `/healthz`, with a 2.5-second timeout.
-- A successful check opens the server URL through Electron's `shell.openExternal`.
+- Browses for `_filedrop._tcp` services using Bonjour/mDNS.
+- Normalizes service records into a server ID, friendly name, address and port.
+- Checks the selected server with an HTTP GET to `/healthz`, with a 2.5-second timeout.
+- Opens a healthy server URL using the operating system's default browser.
+- Uses Electron's main process for discovery and connection; a narrow preload bridge exposes only required operations to a sandboxed renderer.
+- Disables Node integration in the renderer, applies a restrictive content security policy, blocks new-window requests, and prevents renderer navigation.
 
-The client accepts an IPv4 or IPv6 address from service records and brackets IPv6 literals when constructing the URL.
+The client is a discovery launcher, not an embedded file browser or transfer engine. Client source, Node dependencies, packaging configuration, and client-specific build documentation belong exclusively in the standalone client repository. The planned client repository has not yet been populated or verified.
 
-### Renderer boundary
+## Cross-platform service installation
 
-- `preload.js` exposes only scan, connect, server-update and error callbacks through `contextBridge`.
-- `index.html` loads the renderer with a restrictive local content security policy.
-- `renderer.js` renders server cards, selection, scan state and connection feedback.
-- The BrowserWindow uses context isolation, disables Node integration, enables sandboxing, blocks new-window requests, and prevents renderer navigation.
-
-This separation keeps Node and Electron APIs out of the renderer's page context.
-
-## Windows service installation
-
-Windows uses NSSM through the batch installers. Linux uses a systemd user service and macOS uses a per-user LaunchAgent through `service.py` and the shell scripts. These integrations are implemented in this repository; platform-level installation testing is still required.
+The server supports native service managers: Windows uses NSSM through the batch installers, Linux uses a systemd user service, and macOS uses a per-user LaunchAgent through `service.py` and the shell scripts. These integrations are implemented but still require platform-level installation tests.
 
 ## Security model and limitations
 
 - The server has no user authentication, access control, upload route, or per-file permissions layer.
 - Anyone who can reach the HTTP listener can browse and download every non-hidden file in the share.
 - Hidden-file exclusion is a convenience boundary, not a substitute for choosing a safe share directory.
-- Path resolution protects against ordinary traversal attempts and symlink targets resolving outside the share root. Filesystem race conditions and unusual mount setups are not comprehensively tested by a test suite in this repository.
+- Path resolution protects against ordinary traversal attempts and symlink targets resolving outside the share root. Filesystem race conditions and unusual mount setups are not comprehensively tested.
 - mDNS is discovery only. It does not authenticate the server or encrypt traffic.
 - HTTP traffic is unencrypted.
 - The client health check confirms only that the endpoint responds with the expected body; it does not establish server identity cryptographically.
@@ -112,8 +105,6 @@ Windows uses NSSM through the batch installers. Linux uses a systemd user servic
 | `setup.py` | Shared-folder selection |
 | `templates/index.html` | Server downloads page and client-side filter/checksum interaction |
 | `static/style.css` | Server page styles |
-| `client/src/main.js` | Electron main process, Bonjour, health check, browser launch |
-| `client/src/preload.js` | Context-isolated IPC API |
-| `client/src/renderer.js` | Discovery UI state and rendering |
-| `client/src/index.html` | Desktop client document and CSP |
-| `client/src/style.css` | Desktop client styles |
+| `service.py` | Linux systemd and macOS LaunchAgent registration/removal |
+| `install_service.sh`, `uninstall_service.sh` | Linux/macOS service setup and removal |
+| `install_service.bat`, `uninstall_service.bat` | Windows NSSM service setup and removal |
