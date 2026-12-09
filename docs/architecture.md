@@ -1,13 +1,10 @@
 # Architecture
 
-This document describes the implementation currently present in the repository. It is an architectural map, not a guarantee that every network or platform configuration behaves identically.
+This document describes the server implementation in this repository and its boundary with the separately maintained desktop client. It is an architectural map, not a guarantee that every network or platform configuration behaves identically.
 
 ## System overview
 
-The project has two applications that meet at a small discovery protocol:
-
-1. A Python HTTP server publishes a selected directory.
-2. An Electron desktop client discovers server advertisements on the local network and opens a selected server in the default browser.
+The FileDrop ecosystem has separate server and client repositories. This repository implements the Python HTTP server, which publishes a selected directory and advertises itself through mDNS. The shared Electron client lives in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client) and discovers servers before opening them in the system browser.
 
 ```text
                     Local network
@@ -92,9 +89,7 @@ This separation keeps Node and Electron APIs out of the renderer's page context.
 
 ## Windows service installation
 
-`install_service.bat` registers the server process with NSSM, configures automatic startup and restart-on-failure, sets the working directory, configures log rotation, and creates inbound firewall rules for the HTTP port and mDNS. `uninstall_service.bat` stops and removes the service and removes the named TCP firewall rule.
-
-The service scripts are Windows-specific; the Python server launchers are the cross-platform path currently documented by the repository.
+Windows uses NSSM through the batch installers. Linux uses a systemd user service and macOS uses a per-user LaunchAgent through `service.py` and the shell scripts. These integrations are implemented in this repository; platform-level installation testing is still required.
 
 ## Security model and limitations
 
