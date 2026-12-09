@@ -10,7 +10,7 @@ The FileDrop family is being organized as three independently maintained reposit
 | [filedrop-bittorrent-server](https://github.com/GreenEnergy1/filedrop-bittorrent-server) | BitTorrent-oriented file server |
 | [Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client) | Shared desktop discovery and connection client |
 
-The two server implementations are separate products. The desktop client is shared infrastructure and should not be duplicated or nested permanently inside either server repository.
+The two server implementations are separate products. The desktop client is shared infrastructure maintained in its own repository and is not vendored into either server repository.
 
 ## Responsibility boundaries
 
@@ -50,16 +50,14 @@ For the BitTorrent server, do not assume it uses the same service record, health
 
 ## Migration plan
 
-1. Create the standalone `Filedrop-client` repository.
-2. Move the existing Electron client source and packaging configuration into it. Preserve Git history if practical; otherwise retain a clear migration note and source attribution.
-3. Update the client documentation so it describes the shared-client role rather than a client bundled with one server.
-4. Update the regular server to link to the standalone client and remove the nested client only after the new repository is verified.
-5. Inspect and document the BitTorrent server from source, then add its compatibility details to this document.
-6. Test discovery and connection against both server implementations before considering the split complete.
+1. Create/populate the standalone `Filedrop-client` repository from the former nested Electron client source and packaging configuration.
+2. Maintain the shared-client README, development instructions, and platform packaging workflow in that repository.
+3. Keep both server repositories client-agnostic: document the discovery contract and link to the standalone client, but do not vendor client code or Node dependencies.
+4. Test discovery and connection against both server implementations before considering the split complete.
 
 ## Current status
 
-- The regular HTTP server and its nested Electron discovery client are documented in this repository.
-- The target three-repository architecture is agreed.
-- The BitTorrent repository's source files were not accessible through the connected GitHub file interface during this documentation pass. Its implementation-specific documentation remains pending source access.
-- The standalone client repository has not yet been created, and the nested client has not yet been removed. Do not treat the migration as complete.
+- The three-repository architecture is agreed: regular server, BitTorrent server, and shared desktop client.
+- The nested Electron client has been removed from both server repositories; neither server repository should contain client source or packaging files.
+- The standalone `GreenEnergy1/Filedrop-client` repository is the intended home for the extracted client. The user will upload/populate it separately; do not assume it is already available or verified.
+- Discovery compatibility and end-to-end connection tests against both servers remain outstanding.
