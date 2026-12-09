@@ -11,12 +11,12 @@
 
 - The server is the existing Flask/Waitress app. Keep it intended for a trusted LAN; discovery does not provide authentication.
 - The discovery service is `_filedrop._tcp.local`; retain the stable server ID, friendly name, advertised port, and `/healthz` check contract.
-- The first client uses JavaScript and Electron for Windows, macOS, and Linux. It scans on demand and opens a healthy server in the system browser. Do not move file browsing into the client until the plan's later browser stage.
-- Keep the client visual style aligned with the served page: use the same blue palette and quiet, spacious layout. When changing colors, compare against the design tokens in `static/style.css`.
+- The shared desktop client is maintained in the separate `GreenEnergy1/Filedrop-client` repository. This server repository must not contain client source, Node dependencies, or client build configuration. The client scans on demand and opens a healthy server in the system browser.
+- Client UI and visual decisions belong in the standalone client repository; keep its UI coherent with FileDrop branding without coupling its source to this server.
 - Android is a planned separate packaging/runtime iteration. Preserve the DNS-SD contract and keep the UI flow simple so the Android client can share the experience.
-- Keep Electron renderer isolation enabled. Expose only narrow, validated operations through the preload bridge; do not give the renderer Node access.
+- When coordinating changes with the standalone Electron client, preserve renderer isolation and expose only narrow, validated operations through its preload bridge.
 - Use `settings.json` for persistent server settings and preserve existing keys when updating it.
-- Keep `README.md`, `client/README.md`, and `plan.md` consistent with implemented behavior.
+- Keep `README.md`, `docs/architecture.md`, and `plan.md` consistent with implemented server behavior. Keep client-specific documentation in the standalone client repository.
 
 ## End-of-session handoff
 
@@ -30,6 +30,6 @@ This file is the single current handoff, not an append-only diary. At the end of
 ## Current Handoff
 
 - Server discovery stage is implemented in the working tree: port `1080`, persistent server ID, mDNS advertisement, and Windows firewall guidance.
-- The Electron JavaScript client now has the first scan/list/select/connect flow for Windows, macOS, and Linux. Android still needs its own compatible runtime and discovery adapter.
+- The Electron client source has been separated from this repository and is intended to live in `GreenEnergy1/Filedrop-client`; its standalone upload/build validation is pending. Android still needs its own compatible runtime and discovery adapter.
 - No Node/npm runtime was available in the previous session, so dependency installation, launch, and packaging were not verified. Check tool availability before attempting those steps.
-- Next: inspect the client changes, install dependencies when Node/npm are available, then run and validate discovery against the Python server. Address compatibility issues before beginning Android packaging.
+- Next: validate server startup and service installation across Windows, Linux, and macOS; once the standalone client repository is populated, validate discovery against this server.
