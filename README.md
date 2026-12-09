@@ -1,17 +1,14 @@
 # FileDrop
 
-A lightweight, self-hosted file distribution server with a desktop LAN discovery client. The server turns a chosen folder into a simple downloads page; nearby devices can discover it over mDNS and open it in their browser.
+A lightweight, self-hosted file distribution server. It turns a chosen folder into a simple downloads page and advertises itself over mDNS so the separate FileDrop desktop client can discover it.
 
-The repository currently contains two cooperating pieces:
-
-- **Server:** Python, Flask and Waitress. Serves files, provides on-demand SHA-256 checksums, and advertises itself on the local network.
-- **Discovery client:** Electron desktop app. Finds compatible servers on the LAN, checks that a selected server is healthy, then opens it in the system browser.
+This repository contains the **server only**. The shared Electron discovery client is maintained separately in the planned [Filedrop-client repository](https://github.com/GreenEnergy1/Filedrop-client).
 
 > **Important:** This is an unauthenticated file-sharing server. Anyone who can reach its web interface can list and download the files in the configured folder. Keep it on a trusted network and do not expose its port to the public internet.
 
 <div align="center">
 
-[**Server source**](app.py) · [**Discovery client**](client/) · [**Architecture**](docs/architecture.md) · [**Client guide**](client/README.md) · [**Issues**](https://github.com/GreenEnergy1/filedrop/issues)
+[**Server source**](app.py) · [**Architecture**](docs/architecture.md) · [**Shared client repository**](https://github.com/GreenEnergy1/Filedrop-client) · [**Issues**](https://github.com/GreenEnergy1/filedrop/issues)
 
 </div>
 
@@ -32,9 +29,7 @@ The repository currently contains two cooperating pieces:
 
 - Advertises the server as `_filedrop._tcp.local.` using mDNS/DNS-SD.
 - Publishes a friendly name, stable server ID, and port in service metadata.
-- The Electron client scans for those advertisements and displays discovered servers.
-- Before opening a server, the client checks its `/healthz` endpoint.
-- The selected server opens in the user's default browser; the desktop client is a discovery launcher, not a second file browser.
+- The separate FileDrop desktop client scans for those advertisements, checks `/healthz`, and opens the selected server in the system browser. The client is a discovery launcher, not a second file browser.
 
 ## Repository layout
 
@@ -73,11 +68,7 @@ filedrop/
 - A folder containing files to share
 - A network that permits local HTTP traffic; multicast DNS is needed for automatic discovery
 
-### Desktop discovery client
-
-- Node.js 22.12 or newer (required by the current Electron toolchain)
-- npm
-- Windows, macOS or Linux desktop environment
+The desktop discovery client is a separate project. See the [Filedrop-client repository](https://github.com/GreenEnergy1/Filedrop-client) for its requirements and build instructions.
 
 ## Run the server
 
@@ -105,18 +96,6 @@ python setup.py
 ```
 
 Restart the server after changing the folder.
-
-## Run the discovery client
-
-```bash
-cd client
-npm install
-npm start
-```
-
-Choose **Scan** to find servers on the current LAN. Select one and choose **Connect** to run the health check and open the server page in the system browser.
-
-See [client/README.md](client/README.md) for packaging commands.
 
 ## Run as a background service
 
@@ -150,13 +129,13 @@ A persistent server ID is generated and stored in `settings.json`. It is include
 - **Do not port-forward it:** the project is intended for trusted local networks, not public exposure.
 - Hidden path components are excluded from listings and requests.
 - The server resolves requested paths and rejects targets outside the configured share directory.
-- The desktop client uses Electron context isolation, disables Node integration in the renderer, applies a restrictive local content security policy, and exposes a small preload API.
+- The separate desktop client is responsible for LAN discovery and opening this server in the system browser.
 - LAN discovery depends on multicast DNS. Guest Wi-Fi, VLANs, client isolation, host firewalls, and some VPNs can prevent discovery even when the server is otherwise reachable.
 - Discovery is not authentication; a discovered service should not be treated as trusted solely because it advertises the expected service type.
 
 ## Known boundaries
 
-- The desktop client opens the server in the system browser; it does not embed the downloads page.
+- The separate desktop client opens the server in the system browser; it does not embed the downloads page.
 - The current server is a simple folder publisher, not a user-managed cloud drive.
 - Checksums are calculated on demand and held in an in-memory cache for the current process.
 - The server ID persists in local `settings.json`; deleting that file causes a new ID to be generated.
