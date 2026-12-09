@@ -1,23 +1,39 @@
 # Filedrop Discovery Client
 
-The first client is a small Electron desktop app. It discovers `_filedrop._tcp.local` servers, displays their friendly name, ID, and address, checks `/healthz`, and opens the selected server in the system browser.
+The desktop client is a LAN discovery launcher for the FileZ/Filedrop server. It finds compatible servers advertising the `_filedrop._tcp.local.` DNS-SD service, shows their friendly names and addresses, checks a selected server's health endpoint, and opens it in the system browser.
 
-Electron packages one JavaScript application for Windows, macOS, and Linux. Android is not an Electron target; an Android client remains a planned follow-up using a JavaScript mobile runtime and a platform-specific discovery adapter. The server discovery format and screen flow should remain compatible.
+It does **not** embed the downloads interface or transfer files itself; the browser handles the server UI and downloads.
+
+## Current implementation
+
+- Electron desktop application.
+- Bonjour/mDNS service discovery through the `bonjour` package.
+- Displays server name, address, port and persistent server ID.
+- Checks `GET /healthz` and expects the response body `ok` before connecting.
+- Opens the selected server with Electron's external URL handler.
+- Uses a context-isolated preload bridge, renderer sandboxing, disabled Node integration, and a restrictive local content security policy.
+
+## Requirements
+
+- Node.js 22.12 or newer (the resolved Electron toolchain declares this minimum).
+- npm.
+- Windows, macOS or Linux desktop environment.
+- A local network that allows multicast DNS between the client and server.
 
 ## Develop
 
-Install Node.js 20 or newer, then from this directory run:
+From this directory:
 
 ```sh
-npm install
+npm ci
 npm start
 ```
 
-Press **Scan** to find services on the current LAN. The operating system firewall or network may block multicast DNS. Both the server and client must be on a network that permits local multicast discovery.
+Choose **Scan** to discover servers. Select a result and choose **Connect** to check its health and open it in your default browser.
 
 ## Package
 
-Run the command on the target operating system (cross-building is not guaranteed):
+Run the build command on the target operating system:
 
 ```sh
 npm run dist:win
@@ -25,4 +41,16 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Build artifacts are written to `dist/`. macOS signing and notarization are not configured yet.
+The configured targets are Windows NSIS installer, macOS DMG, and Linux AppImage. Output is written to `dist/`. Cross-building is not guaranteed. macOS signing and notarization are not configured in the current project.
+
+## Discovery troubleshooting
+
+- Confirm the server is running and its mDNS advertisement has started.
+- Put the client and server on the same LAN segment.
+- Check host firewalls and router settings for multicast DNS (UDP 5353).
+- Guest Wi-Fi, client isolation, VLAN boundaries and VPN software may block discovery.
+- If discovery fails, try opening the server's LAN URL directly in a browser. Discovery failure does not necessarily mean the HTTP server is down.
+
+## Relationship to the server
+
+The server implementation and protocol are documented in the repository [README](../README.md) and [architecture notes](../docs/architecture.md). The server's stable ID and friendly name are included in its DNS-SD TXT properties.
