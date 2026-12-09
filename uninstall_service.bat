@@ -24,6 +24,7 @@ echo Using NSSM: "%NSSM%"
 "%NSSM%" stop %SVC%
 "%NSSM%" remove %SVC% confirm
 netsh advfirewall firewall delete rule name="Filedrop" >nul
+netsh advfirewall firewall delete rule name="Filedrop Discovery" >nul
 
 echo.
 echo The %SVC% service has been removed. Your files were not touched.
