@@ -45,15 +45,6 @@ filedrop/
 ├── static/
 │   ├── style.css             # Server page styles
 │   └── img/                  # Branding assets
-├── client/
-│   ├── package.json          # Electron scripts and packaging config
-│   ├── package-lock.json
-│   └── src/
-│       ├── main.js           # Electron window, discovery and connection
-│       ├── preload.js        # Narrow renderer IPC bridge
-│       ├── renderer.js       # Server list and interaction
-│       ├── index.html
-│       └── style.css
 ├── run.bat / run.sh          # Local server launchers
 ├── install_service.bat       # Windows NSSM service installer
 └── uninstall_service.bat     # Windows service removal
