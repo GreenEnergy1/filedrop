@@ -33,6 +33,29 @@ The client owns discovery and connection orchestration:
 
 The client should not implement the actual file-transfer engine for either server. In particular, it should not assume that every server transfers files over HTTP simply because the regular FileDrop server does.
 
+## Standalone desktop client specification
+
+The shared desktop client is intended to live in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client). The user is preparing that repository separately; this link describes the planned repository location and is not confirmation that the repository has been populated or built.
+
+### Current client implementation to carry over
+
+- Electron desktop application with Node.js and npm tooling.
+- Bonjour/mDNS browsing for the `_filedrop._tcp` DNS-SD service.
+- Server entries include the advertised friendly name, stable server ID, address, and port.
+- A selected server is checked with an HTTP GET to `/healthz`; the current regular-server response expected by the client is `ok`.
+- A successful check opens the server URL through the operating system's default browser.
+- The client is a discovery and connection launcher. It does not host a file browser, perform file transfers, or replace the server's web interface.
+- Electron's main process owns discovery and connection. A narrow preload bridge exposes only the required actions to a sandboxed renderer; Node integration stays disabled in the renderer.
+
+### Desktop packaging targets
+
+The current Electron packaging configuration targets a Windows NSIS installer, macOS DMG, and Linux AppImage. Builds should run on the corresponding target OS unless cross-build support is explicitly validated. macOS signing and notarization are not currently configured. The current Electron dependency toolchain requires Node.js 22.12 or newer.
+
+### Platform scope
+
+Windows, macOS, and Linux desktop are the current client targets. Android is a separate future client, not an Electron build target. It should reuse the discovery/compatibility contract but will need a platform-appropriate mDNS implementation and UI.
+
+
 ## Compatibility contract
 
 The shared client and server implementations need a small, explicit compatibility contract. At minimum, a discoverable server should provide:
