@@ -1,18 +1,87 @@
 # FileZ
 
-A tiny Flask app that serves a folder of files as a simple downloads page. On first run, choose the folder to share (for example, a folder on your Desktop or in Documents). Files appear with their size, date, a download button, and an on-demand SHA-256 checksum. It runs through Waitress and can be installed as a background Windows service.
+A lightweight, self-hosted file distribution server with a desktop LAN discovery client. The server turns a chosen folder into a simple downloads page; nearby devices can discover it over mDNS and open it in their browser.
 
-## Features
+The repository currently contains two cooperating pieces:
 
-- Lists every file in `files/` (subfolders included), newest first
-- One-click downloads
-- Filter box to find a file by name
-- SHA-256 checksum on request, handy for unsigned installers
-- Hidden files (names starting with `.`) are never listed or served
-- Path traversal is blocked
-- Runs as a Windows service with automatic start and restart on crash
+- **Server:** Python, Flask and Waitress. Serves files, provides on-demand SHA-256 checksums, and advertises itself on the local network.
+- **Discovery client:** Electron desktop app. Finds compatible servers on the LAN, checks that a selected server is healthy, then opens it in the system browser.
 
-## Run it
+> **Important:** This is an unauthenticated file-sharing server. Anyone who can reach its web interface can list and download the files in the configured folder. Keep it on a trusted network and do not expose its port to the public internet.
+
+<div align="center">
+
+[**Server source**](app.py) · [**Discovery client**](client/) · [**Architecture**](docs/architecture.md) · [**Client guide**](client/README.md) · [**Issues**](https://github.com/GreenEnergy1/filedrop/issues)
+
+</div>
+
+## What it does
+
+### File server
+
+- Serves files from a folder you select during first-run setup.
+- Includes files in nested folders, newest modified first.
+- Provides a browser-based file list with name filtering and one-click downloads.
+- Calculates SHA-256 checksums on demand and caches results against file modification time and size.
+- Excludes hidden files and directories (names beginning with a dot).
+- Rejects paths outside the configured share directory.
+- Runs with Waitress rather than Flask's development server.
+- Can be installed as a Windows service using NSSM.
+
+### LAN discovery
+
+- Advertises the server as `_filedrop._tcp.local.` using mDNS/DNS-SD.
+- Publishes a friendly name, stable server ID, and port in service metadata.
+- The Electron client scans for those advertisements and displays discovered servers.
+- Before opening a server, the client checks its `/healthz` endpoint.
+- The selected server opens in the user's default browser; the desktop client is a discovery launcher, not a second file browser.
+
+## Repository layout
+
+```text
+filedrop/
+├── app.py                    # Flask routes, file listing, downloads, checksums
+├── config.py                 # Environment config and persistent server identity
+├── discovery.py              # mDNS/DNS-SD service advertisement
+├── setup.py                  # First-run share-folder selection
+├── requirements.txt          # Python dependencies
+├── templates/
+│   └── index.html            # Server downloads page
+├── static/
+│   ├── style.css             # Server page styles
+│   └── img/                  # Branding assets
+├── client/
+│   ├── package.json          # Electron scripts and packaging config
+│   ├── package-lock.json
+│   └── src/
+│       ├── main.js           # Electron window, discovery and connection
+│       ├── preload.js        # Narrow renderer IPC bridge
+│       ├── renderer.js       # Server list and interaction
+│       ├── index.html
+│       └── style.css
+├── run.bat / run.sh          # Local server launchers
+├── install_service.bat       # Windows NSSM service installer
+└── uninstall_service.bat     # Windows service removal
+```
+
+## Requirements
+
+### Server
+
+- Python 3.10 or newer
+- Dependencies in `requirements.txt` (Flask, Waitress and zeroconf)
+- A folder containing files to share
+- A network that permits local HTTP traffic; multicast DNS is needed for automatic discovery
+
+### Desktop discovery client
+
+- Node.js 20 or newer (the Electron dependency may impose a newer runtime requirement during development)
+- npm
+- Windows, macOS or Linux desktop environment
+
+## Run the server
+
+On first run, the launcher creates a virtual environment, installs Python dependencies and asks which folder to share. The selected path is saved in `settings.json`.
 
 **Windows**
 
@@ -20,63 +89,84 @@ A tiny Flask app that serves a folder of files as a simple downloads page. On fi
 run.bat
 ```
 
-**Linux/macOS**
+**Linux / macOS**
 
 ```bash
+chmod +x run.sh
 ./run.sh
 ```
 
-On first run, the launcher asks for the folder to serve. Enter its full path, or press Enter to use the default `files/` folder. The choice is saved in `settings.json`, and changes to that folder appear without restarting. Run `python setup.py` to choose a different folder later.
+The server listens on `0.0.0.0:1080` by default. Open `http://localhost:1080` on the host machine, or use its LAN address from another device.
 
-## Discovery client
+To change the shared folder later:
 
-The JavaScript desktop client is in [`client/`](client/). It scans the LAN for Filedrop servers and opens the selected server in the system browser. See [`client/README.md`](client/README.md) for development and packaging instructions. The Electron client targets Windows, macOS, and Linux; Android packaging is planned separately.
-
-## Install as a Windows service
-
-1. Download [NSSM](https://nssm.cc) and put `nssm.exe` on your `PATH`.
-2. Open a terminal **as Administrator** in this folder.
-3. Run:
-
-```bat
-install_service.bat
+```bash
+python setup.py
 ```
 
-The script creates the virtual environment, asks which folder to serve, registers the `Filedrop` service (starts at boot, restarts if it crashes), writes logs to `logs\filedrop.log`, opens the firewall port, and starts it. To change the folder later, stop the service, run `python setup.py`, then restart it. To remove it, run `uninstall_service.bat`. Your files are not touched.
+Restart the server after changing the folder.
 
-Manage it later with `nssm restart Filedrop`, `nssm stop Filedrop`, or the Services app.
+## Run the discovery client
+
+```bash
+cd client
+npm install
+npm start
+```
+
+Choose **Scan** to find servers on the current LAN. Select one and choose **Connect** to run the health check and open the server page in the system browser.
+
+See [client/README.md](client/README.md) for packaging commands.
+
+## Install the server as a Windows service
+
+The repository includes NSSM-based service scripts:
+
+1. Install NSSM and make `nssm.exe` available on `PATH` (or place it in the project directory).
+2. Open an Administrator terminal in the repository.
+3. Run `install_service.bat`.
+4. Follow the prompt to select the folder to serve.
+
+The installer creates the Python environment, registers the `Filedrop` service, configures automatic startup and restart-on-crash, writes logs under `logs/filedrop.log`, and adds inbound firewall rules for the configured TCP port and mDNS UDP 5353.
+
+To remove the service, run `uninstall_service.bat` as Administrator. The script removes the service and its TCP firewall rule; review firewall configuration separately if you changed it manually.
 
 ## Configuration
 
-Set these environment variables before starting (for the service, edit them with `nssm edit Filedrop`):
+Environment variables override defaults and, where applicable, the saved folder choice.
 
-| Variable          | Default        | Purpose                          |
-| ----------------- | -------------- | -------------------------------- |
-| `FILEDROP_DIR`    | saved setup choice, otherwise `./files` | Folder to serve (overrides the saved choice) |
-| `FILEDROP_HOST`   | `0.0.0.0`      | Interface to listen on           |
-| `FILEDROP_PORT`   | `1080`         | Port                             |
-| `FILEDROP_TITLE`  | `Filedrop`     | Heading shown on the page        |
-| `FILEDROP_NAME`   | hostname-based Filedrop name | Friendly name advertised to discovery clients |
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FILEDROP_DIR` | Saved setup choice, otherwise `./files` | Folder to share |
+| `FILEDROP_HOST` | `0.0.0.0` | Network interface to bind |
+| `FILEDROP_PORT` | `1080` | HTTP port |
+| `FILEDROP_TITLE` | `FileZ` | Heading shown on the downloads page |
+| `FILEDROP_NAME` | Hostname-based name | Friendly name advertised over mDNS |
 
-The server advertises `_filedrop._tcp.local` over mDNS/DNS-SD while it is running. The advertisement includes its friendly name, persistent server ID, and port. The server ID is stored in `settings.json` and remains stable across restarts. Devices on networks that block multicast may not see the advertisement.
+A persistent server ID is generated and stored in `settings.json`. It is included in discovery metadata so clients can distinguish servers with similar names.
 
-The Windows service installer allows the configured TCP port and mDNS UDP port 5353 through Windows Firewall for the local subnet. To change the service port, edit `PORT` at the top of `install_service.bat` before installing.
+## Security and network behaviour
 
-## Putting it on the internet
+- **No authentication or authorization:** anyone who can reach the server can list and download all non-hidden files in the share.
+- **Do not port-forward it:** the project is intended for trusted local networks, not public exposure.
+- Hidden path components are excluded from listings and requests.
+- The server resolves requested paths and rejects targets outside the configured share directory.
+- The desktop client uses Electron context isolation, disables Node integration in the renderer, applies a restrictive local content security policy, and exposes a small preload API.
+- LAN discovery depends on multicast DNS. Guest Wi-Fi, VLANs, client isolation, host firewalls, and some VPNs can prevent discovery even when the server is otherwise reachable.
+- Discovery is not authentication; a discovered service should not be treated as trusted solely because it advertises the expected service type.
 
-Filedrop has no login: anyone who can reach the page can see and download everything in the folder. Only put files there that you are happy to share. Discovery is not authentication. Keep the server on a trusted local network and do not forward its port from your router.
+## Known boundaries
 
-## Project structure
+- The desktop client opens the server in the system browser; it does not embed the downloads page.
+- The current server is a simple folder publisher, not a user-managed cloud drive.
+- Checksums are calculated on demand and held in an in-memory cache for the current process.
+- The server ID persists in local `settings.json`; deleting that file causes a new ID to be generated.
+- The repository's current service installer is Windows-specific. The server itself can be run manually on Linux and macOS.
 
-```
-filedrop/
-├── app.py                  # Flask app: page, download, checksum routes
-├── config.py               # Settings read from environment variables
-├── requirements.txt
-├── templates/index.html    # The downloads page
-├── static/style.css
-├── files/                  # Put the files to share here
-├── run.bat / run.sh        # Run in a console
-├── install_service.bat     # Install as a Windows service (NSSM)
-└── uninstall_service.bat
-```
+## License
+
+No root-level license file was found during this documentation pass. Until a license is added, do not assume the code is licensed for reuse or redistribution.
+
+---
+
+<p align="center"><sub>FILEZ / FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
