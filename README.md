@@ -1,4 +1,4 @@
-# FileZ
+# FileDrop
 
 A lightweight, self-hosted file distribution server with a desktop LAN discovery client. The server turns a chosen folder into a simple downloads page; nearby devices can discover it over mDNS and open it in their browser.
 
@@ -140,7 +140,7 @@ Environment variables override defaults and, where applicable, the saved folder 
 | `FILEDROP_DIR` | Saved setup choice, otherwise `./files` | Folder to share |
 | `FILEDROP_HOST` | `0.0.0.0` | Network interface to bind |
 | `FILEDROP_PORT` | `1080` | HTTP port |
-| `FILEDROP_TITLE` | `FileZ` | Heading shown on the downloads page |
+| `FILEDROP_TITLE` | `FileDrop` | Heading shown on the downloads page |
 | `FILEDROP_NAME` | Hostname-based name | Friendly name advertised over mDNS |
 
 A persistent server ID is generated and stored in `settings.json`. It is included in discovery metadata so clients can distinguish servers with similar names.
@@ -169,4 +169,4 @@ No root-level license file was found during this documentation pass. Until a lic
 
 ---
 
-<p align="center"><sub>FILEZ / FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
+<p align="center"><sub>FILEDROP / FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
