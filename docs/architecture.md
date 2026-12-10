@@ -108,3 +108,7 @@ The server supports native service managers: Windows uses NSSM through the batch
 | `service.py` | Linux systemd and macOS LaunchAgent registration/removal |
 | `install_service.sh`, `uninstall_service.sh` | Linux/macOS service setup and removal |
 | `install_service.bat`, `uninstall_service.bat` | Windows NSSM service setup and removal |
+
+## Shared protocol specification
+
+The current shared contract, including compatibility with the BitTorrent server and the remaining runtime test checklist, is documented in [protocol.md](protocol.md).
