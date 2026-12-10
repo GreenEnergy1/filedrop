@@ -139,3 +139,7 @@ No root-level license file was found during this documentation pass. Until a lic
 ---
 
 <p align="center"><sub>FILEDROP — SHARE LOCALLY. KEEP CONTROL.</sub></p>
+
+## Shared protocol
+
+See [docs/protocol.md](docs/protocol.md) for the shared discovery, health-check, browser handoff, BitTorrent-server compatibility details, and outstanding integration-test checklist.
