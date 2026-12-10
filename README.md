@@ -2,7 +2,7 @@
 
 A lightweight, self-hosted file distribution server. It turns a chosen folder into a simple downloads page and advertises itself over mDNS so the separate FileDrop desktop client can discover it.
 
-This repository contains the **server only**. The shared Electron discovery client is maintained separately in the planned [Filedrop-client repository](https://github.com/GreenEnergy1/Filedrop-client).
+This repository contains the **server only**. The shared Electron discovery client is maintained separately in the standalone [Filedrop-client repository](https://github.com/GreenEnergy1/Filedrop-client).
 
 > **Important:** This is an unauthenticated file-sharing server. Anyone who can reach its web interface can list and download the files in the configured folder. Keep it on a trusted network and do not expose its port to the public internet.
 
