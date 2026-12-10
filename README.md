@@ -35,28 +35,28 @@ This repository contains the **HTTP server only**. The shared desktop discovery 
 
 ### Start the server
 
-The launchers create a virtual environment, install dependencies, and guide you through selecting a folder on first run. The selected path is saved in \`settings.json\`.
+The launchers create a virtual environment, install dependencies, and guide you through selecting a folder on first run. The selected path is saved in `settings.json`.
 
 **Windows**
 
-\`\`\`bat
+```bat
 run.bat
-\`\`\`
+```
 
 **Linux / macOS**
 
-\`\`\`bash
+```bash
 chmod +x run.sh
 ./run.sh
-\`\`\`
+```
 
-By default, FileDrop listens on \`0.0.0.0:1080\`. Visit [http://localhost:1080](http://localhost:1080) on the host, or connect using the host's LAN address from another device.
+By default, FileDrop listens on `0.0.0.0:1080`. Visit [http://localhost:1080](http://localhost:1080) on the host, or connect using the host's LAN address from another device.
 
 To change the shared folder later:
 
-\`\`\`bash
+```bash
 python setup.py
-\`\`\`
+```
 
 Restart the server after changing the folder.
 
@@ -66,23 +66,23 @@ Environment variables override defaults and, where applicable, the saved folder 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| \`FILEDROP_DIR\` | Saved setup choice, otherwise \`./files\` | Directory to share |
-| \`FILEDROP_HOST\` | \`0.0.0.0\` | Network interface to bind |
-| \`FILEDROP_PORT\` | \`1080\` | HTTP port |
-| \`FILEDROP_TITLE\` | \`FileDrop\` | Page heading |
-| \`FILEDROP_NAME\` | Hostname-based name | Name advertised over mDNS |
+| `FILEDROP_DIR` | Saved setup choice, otherwise `./files` | Directory to share |
+| `FILEDROP_HOST` | `0.0.0.0` | Network interface to bind |
+| `FILEDROP_PORT` | `1080` | HTTP port |
+| `FILEDROP_TITLE` | `FileDrop` | Page heading |
+| `FILEDROP_NAME` | Hostname-based name | Name advertised over mDNS |
 
-A persistent server ID is stored in \`settings.json\` and included in discovery metadata.
+A persistent server ID is stored in `settings.json` and included in discovery metadata.
 
 ## Run as a background service
 
-- **Windows:** Run \`install_service.bat\` as Administrator. NSSM must be on your \`PATH\` or beside the script.
-- **Linux:** Run \`chmod +x install_service.sh && ./install_service.sh\` to install a systemd user service.
-- **macOS:** Run \`chmod +x install_service.sh && ./install_service.sh\` to install a per-user LaunchAgent.
+- **Windows:** Run `install_service.bat` as Administrator. NSSM must be on your `PATH` or beside the script.
+- **Linux:** Run `chmod +x install_service.sh && ./install_service.sh` to install a systemd user service.
+- **macOS:** Run `chmod +x install_service.sh && ./install_service.sh` to install a per-user LaunchAgent.
 
-The Linux service starts with your user session. To keep it running after logout and start it at boot, enable lingering with \`sudo loginctl enable-linger "$USER"\`.
+The Linux service starts with your user session. To keep it running after logout and start it at boot, enable lingering with `sudo loginctl enable-linger "$USER"`.
 
-Remove the service using \`uninstall_service.bat\` on Windows or \`./uninstall_service.sh\` on Linux/macOS. These scripts do not remove your shared files or settings.
+Remove the service using `uninstall_service.bat` on Windows or `./uninstall_service.sh` on Linux/macOS. These scripts do not remove your shared files or settings.
 
 ## Network and security
 
@@ -115,7 +115,7 @@ If you're unsure where to start, an issue describing the problem or idea is a gr
 
 ## License
 
-No root-level license file is currently present. Until a license is added, do not assume the code is licensed for reuse or redistribution.
+This project is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute the software in accordance with its terms.
 
 ---
 
