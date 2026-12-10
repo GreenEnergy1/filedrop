@@ -33,9 +33,9 @@ The client owns discovery and connection orchestration:
 
 The client should not implement the actual file-transfer engine for either server. In particular, it should not assume that every server transfers files over HTTP simply because the regular FileDrop server does.
 
-## Standalone desktop client specification
+## Standalone desktop client implementation
 
-The shared desktop client is intended to live in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client). The user is preparing that repository separately; this link describes the planned repository location and is not confirmation that the repository has been populated or built.
+The shared desktop client is intended to live in [GreenEnergy1/Filedrop-client](https://github.com/GreenEnergy1/Filedrop-client). The repository is now populated with the Electron desktop client, source documentation, and a cross-platform packaging workflow.
 
 ### Current client implementation to carry over
 
@@ -80,7 +80,12 @@ For the BitTorrent server, do not assume it uses the same service record, health
 
 ## Current status
 
-- The three-repository architecture is agreed: regular server, BitTorrent server, and shared desktop client.
+- The three-repository architecture is implemented: regular server, BitTorrent server, and shared desktop client.
 - The nested Electron client has been removed from both server repositories; neither server repository should contain client source or packaging files.
-- The standalone `GreenEnergy1/Filedrop-client` repository is the intended home for the extracted client. The user will upload/populate it separately; do not assume it is already available or verified.
+- The standalone `GreenEnergy1/Filedrop-client` repository is live and contains the Electron app, source documentation, and packaging workflow.
 - Discovery compatibility and end-to-end connection tests against both servers remain outstanding.
+
+
+## Current CI note
+
+The initial cross-platform packaging run built the Windows NSIS, macOS DMG, and Linux AppImage outputs, then failed because electron-builder attempted implicit GitHub publishing without `GH_TOKEN`. The client package scripts now pass `--publish never`, and the workflow uses checkout v5 and setup-node v6. The corrected workflow has been pushed; await its completed run before marking all three CI builds verified.
