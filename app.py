@@ -11,8 +11,6 @@ app.config.from_object(Config)
 
 FILES_DIR = Path(Config.FILES_DIR).resolve()
 FILES_DIR.mkdir(parents=True, exist_ok=True)
-
-# (relative path, mtime, size) -> sha256
 _checksums = {}
 
 
@@ -32,7 +30,7 @@ def human_size(num_bytes: int) -> str:
 
 
 def file_icon(filename: str) -> str:
-    ext = Path(filename).suffix.lower()
+    ext = Path(filename).suffix.lower().lstrip(".")
     groups = {
         "pdf": "pdf",
         "zip": "zip", "rar": "zip", "7z": "zip", "tar": "zip", "gz": "zip",
@@ -48,7 +46,7 @@ def file_icon(filename: str) -> str:
         "json": "code", "xml": "code", "yml": "code", "yaml": "code", "sh": "code",
         "txt": "text", "md": "text", "log": "text",
     }
-    return groups.get(ext.lstrip("."), "file")
+    return groups.get(ext, "file")
 
 
 def list_files():
@@ -61,15 +59,12 @@ def list_files():
             continue
         stat = path.stat()
         items.append({
-            "path": rel.as_posix(),
-            "name": path.name,
-            "size": stat.st_size,
+            "path": rel.as_posix(), "name": path.name, "size": stat.st_size,
             "size_label": human_size(stat.st_size),
             "modified": datetime.fromtimestamp(stat.st_mtime),
             "icon": file_icon(path.name),
         })
-    items.sort(key=lambda item: item["path"].lower())
-    return items
+    return sorted(items, key=lambda item: item["path"].lower())
 
 
 def build_tree(files):
@@ -77,15 +72,16 @@ def build_tree(files):
     for file_info in files:
         parts = Path(file_info["path"]).parts
         node = root
+        parent_parts = []
         for part in parts[:-1]:
-            current_path = "/".join((*[p for p in parts[:parts.index(part)]], part))
+            parent_parts.append(part)
+            folder_path = "/".join(parent_parts)
             node = node["children"].setdefault(part, {
-                "kind": "folder", "name": part, "path": current_path,
+                "kind": "folder", "name": part, "path": folder_path,
                 "children": {}, "size": 0,
             })
-        node["children"][parts[-1]] = {
-            **file_info, "kind": "file", "name": parts[-1],
-        }
+        node["children"][parts[-1]] = {**file_info, "kind": "file", "name": parts[-1]}
+
     def finalize(node):
         children = list(node["children"].values())
         for child in children:
@@ -93,13 +89,10 @@ def build_tree(files):
                 finalize(child)
                 child["size_label"] = human_size(child["size"])
         node["children"] = sorted(
-            children,
-            key=lambda child: (child["kind"] != "folder", child["name"].lower()),
+            children, key=lambda child: (child["kind"] != "folder", child["name"].lower())
         )
-        node["size"] = sum(
-            child["size"] if child["kind"] == "file" else child["size"]
-            for child in node["children"]
-        )
+        node["size"] = sum(child["size"] for child in node["children"])
+
     finalize(root)
     return root["children"]
 
@@ -108,8 +101,11 @@ def resolve_file(filename: str):
     rel = Path(filename)
     if rel.is_absolute() or is_hidden(rel):
         abort(404)
-    target = (FILES_DIR / rel).resolve()
-    if FILES_DIR not in target.parents or not target.is_file() or target.is_symlink():
+    candidate = FILES_DIR / rel
+    if candidate.is_symlink():
+        abort(404)
+    target = candidate.resolve()
+    if FILES_DIR not in target.parents or not target.is_file():
         abort(404)
     return rel, target
 
@@ -118,12 +114,8 @@ def resolve_file(filename: str):
 def index():
     files = list_files()
     return render_template(
-        "index.html",
-        title=Config.TITLE,
-        files=files,
-        tree=build_tree(files),
-        total=human_size(sum(item["size"] for item in files)),
-        files_dir=str(FILES_DIR),
+        "index.html", title=Config.TITLE, files=files, tree=build_tree(files),
+        total=human_size(sum(item["size"] for item in files)), files_dir=str(FILES_DIR),
     )
 
 
@@ -154,7 +146,6 @@ def healthz():
 
 if __name__ == "__main__":
     import logging
-
     from waitress import serve
     from discovery import ServiceAdvertisement
 
